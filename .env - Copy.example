@@ -1,0 +1,4 @@
+# Copy to .env (docker compose reads it automatically).
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=postgres
+POSTGRES_DB=ioamrs

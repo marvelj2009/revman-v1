@@ -1,0 +1,63 @@
+name: ioamrs
+
+# Four independent projects (backend, frontend, mobile, worker) + shared infra.
+# Each folder is self-contained (own package.json/Dockerfile/tests) and can become
+# its own git repo. This compose wires them together for local development.
+
+services:
+  # ---- PostgreSQL 18 + PostGIS 3.6 (shared infra) ----
+  db:
+    image: postgis/postgis:18-3.6
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-ioamrs}
+    ports:
+      - "127.0.0.1:5442:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql        # PG18: target /var/lib/postgresql (not /data)
+      - ./infra/db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-ioamrs}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ---- BACKEND: API ----
+  backend:
+    build:
+      context: ./backend
+    ports:
+      - "4000:4000"
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # ---- WORKER: background jobs (commission, penalties, notifications, sync) ----
+  worker:
+    build:
+      context: ./worker
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-ioamrs}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped   # enable once it consumes a real queue (it loops forever then)
+
+  # ---- FRONTEND: web admin (Vite dev server) ----
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "5173:80"
+    volumes:
+      # - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
+  frontend_node_modules:

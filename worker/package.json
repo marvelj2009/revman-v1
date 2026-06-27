@@ -1,0 +1,13 @@
+{
+  "name": "@ioamrs/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "IOAMRS background worker: commission posting, penalty accrual, notification dispatch, offline-sync reconciliation. Consumes events from the queue.",
+  "main": "src/worker.js",
+  "scripts": {
+    "start": "node src/worker.js",
+    "test": "node --test"
+  },
+  "license": "UNLICENSED"
+}

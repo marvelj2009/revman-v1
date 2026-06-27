@@ -1,0 +1,12 @@
+# Headless Android APK build — Docker cannot run an emulator, but it CAN build an
+# installable APK you sideload onto a physical Android phone.
+#   Build:   docker build -f mobile/Dockerfile.flutter -t ioamrs-apk mobile
+#   Extract: docker create --name apk ioamrs-apk && \
+#            docker cp apk:/app/build/app/outputs/flutter-apk/app-debug.apk . && \
+#            docker rm apk
+# Then transfer app-debug.apk to your phone and install it.
+FROM ghcr.io/cirruslabs/flutter:stable
+WORKDIR /app
+COPY . .
+RUN flutter pub get
+RUN flutter build apk --debug
